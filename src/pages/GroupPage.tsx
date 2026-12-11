@@ -1,6 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../lib/auth'
 import { liveStreak, todaySV } from '../lib/streak'
@@ -12,6 +12,7 @@ const photoUrl = (path: string) => supabase.storage.from('mission-photos').getPu
 export function GroupPage() {
   const { id = '' } = useParams()
   const { session } = useAuth()
+  const navigate = useNavigate()
   const me = session!.user.id
   const [group, setGroup] = useState<Group | null>(null)
   const [members, setMembers] = useState<Profile[]>([])
@@ -27,6 +28,11 @@ export function GroupPage() {
       supabase.from('group_members').select('user_id').eq('group_id', id),
       supabase.from('missions').select('*').eq('group_id', id).eq('mission_date', todaySV()).maybeSingle(),
     ])
+    if (!g) {
+      // El grupo fue eliminado o ya no eres miembro
+      navigate('/', { replace: true })
+      return null
+    }
     setGroup(g)
     const ids = (mem ?? []).map((x) => x.user_id)
     if (ids.length) {
@@ -76,6 +82,21 @@ export function GroupPage() {
   const approved = subs.filter((s) => s.status === 'approved').length
   const needed = Math.max(1, members.length)
   const inviteLink = `${window.location.origin}/join/${group.invite_code}`
+  const isCreator = group.created_by === me
+
+  async function deleteGroup() {
+    if (!confirm(`¿Eliminar "${group!.name}"? Se borrarán las misiones, fotos y la racha para todos. No se puede deshacer.`)) return
+    // Borrar fotos del grupo (carpetas: grupo/misión/archivo)
+    const bucket = supabase.storage.from('mission-photos')
+    const { data: folders } = await bucket.list(id)
+    for (const f of folders ?? []) {
+      const { data: files } = await bucket.list(`${id}/${f.name}`)
+      if (files?.length) await bucket.remove(files.map((x) => `${id}/${f.name}/${x.name}`))
+    }
+    const { error } = await supabase.from('groups').delete().eq('id', id)
+    if (error) return alert(error.message)
+    navigate('/', { replace: true })
+  }
 
   return (
     <Layout back="/">
@@ -166,6 +187,15 @@ export function GroupPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {isCreator && (
+        <button
+          onClick={deleteGroup}
+          className="mt-10 w-full rounded-xl border-2 border-coral/40 py-3 text-sm font-bold text-coral"
+        >
+          🗑️ Eliminar grupo
+        </button>
       )}
     </Layout>
   )
