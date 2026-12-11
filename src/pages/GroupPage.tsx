@@ -392,6 +392,17 @@ function SubmissionCard({
   const no = votes.filter((v) => !v.approve)
   const isMine = sub.user_id === me
 
+  const [retrying, setRetrying] = useState(false)
+
+  async function retry() {
+    setRetrying(true)
+    if (sub.photo_path) await supabase.storage.from('mission-photos').remove([sub.photo_path])
+    const { error } = await supabase.from('submissions').delete().eq('id', sub.id)
+    setRetrying(false)
+    if (error) return alert(error.message)
+    onVoted()
+  }
+
   async function vote(approve: boolean) {
     await supabase.from('votes').upsert({ submission_id: sub.id, group_id: sub.group_id, voter_id: me, approve })
     onVoted()
@@ -413,7 +424,15 @@ function SubmissionCard({
       {sub.photo_path && <img src={photoUrl(sub.photo_path)} alt={`Prueba de ${author}`} className="max-h-96 w-full object-cover" />}
       {sub.answer_text && <p className="px-4 py-3 text-lg">“{sub.answer_text}”</p>}
       <div className="flex items-center gap-2 border-t border-ink/5 px-4 py-3">
-        {isMine ? (
+        {isMine && sub.status === 'rejected' ? (
+          <button
+            onClick={retry}
+            disabled={retrying}
+            className="w-full rounded-xl bg-coral py-2 font-bold text-white disabled:opacity-50"
+          >
+            {retrying ? 'Borrando…' : '🔁 Intentar de nuevo'}
+          </button>
+        ) : isMine ? (
           <span className="text-sm text-ink/50">
             {others === 0 ? 'Eres el único del grupo: aprobada automáticamente.' : `Tus amigos están votando (${votes.length}/${others})`}
           </span>
