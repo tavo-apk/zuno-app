@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../lib/auth'
 import { confettiOncePerMission } from '../lib/confetti'
-import { liveStreak, todaySV } from '../lib/streak'
+import { formatCountdown, liveStreak, msUntilMidnightSV, todaySV } from '../lib/streak'
 import { supabase } from '../lib/supabase'
 import type { Group, Mission, Profile, Submission, Vote } from '../lib/types'
 
@@ -173,6 +173,11 @@ export function GroupPage() {
         )}
       </section>
 
+      {/* Quién falta */}
+      {mission && !mission.completed_at && members.length > 1 && (
+        <MissingMembers members={members} subs={subs} me={me} groupName={group.name} missionTitle={mission.title} />
+      )}
+
       {/* Pruebas y votos */}
       {mission && (
         <section className="mt-6">
@@ -204,6 +209,59 @@ export function GroupPage() {
         </button>
       )}
     </Layout>
+  )
+}
+
+function MissingMembers({
+  members, subs, me, groupName, missionTitle,
+}: {
+  members: Profile[]
+  subs: Submission[]
+  me: string
+  groupName: string
+  missionTitle: string
+}) {
+  const [left, setLeft] = useState(msUntilMidnightSV())
+  useEffect(() => {
+    const t = setInterval(() => setLeft(msUntilMidnightSV()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+
+  const statusOf = (uid: string) => subs.find((s) => s.user_id === uid)?.status
+  const missing = members.filter((m) => statusOf(m.id) !== 'approved')
+  if (missing.length === 0) return null
+
+  const names = missing.map((m) => (m.id === me ? 'tú' : m.display_name))
+  const text = `🎯 ${groupName}: falta${missing.length > 1 ? 'n' : ''} ${names.join(', ')} para cumplir la misión "${missionTitle}". ¡Quedan ${formatCountdown(left)} para no romper la racha! 🔥 ${window.location.origin}`
+
+  return (
+    <section className="mt-4 rounded-2xl border-2 border-coral/30 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h3 className="font-display text-lg font-bold">Faltan {missing.length}</h3>
+        <span className="rounded-full bg-coral/15 px-3 py-1 text-sm font-bold text-coral">⏳ quedan {formatCountdown(left)}</span>
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {missing.map((m) => {
+          const st = statusOf(m.id)
+          return (
+            <li key={m.id} className="rounded-full bg-ink/5 px-3 py-1 text-sm">
+              {m.id === me ? 'Tú' : m.display_name}{' '}
+              <span className="text-ink/50">
+                {st === 'pending' ? '· en votación ⏳' : st === 'rejected' ? '· rechazada ❌' : '· sin enviar'}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-3 block rounded-xl bg-mint py-2 text-center font-bold text-ink"
+      >
+        📲 Recordarles por WhatsApp
+      </a>
+    </section>
   )
 }
 
