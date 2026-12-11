@@ -1,5 +1,5 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../lib/auth'
@@ -22,6 +22,24 @@ export function GroupPage() {
   const [subs, setSubs] = useState<Submission[]>([])
   const [votes, setVotes] = useState<Vote[]>([])
   const [showInvite, setShowInvite] = useState(false)
+  const [toasts, setToasts] = useState<{ id: number; text: string }[]>([])
+
+  // Refs para leer nombres/pruebas actuales dentro de los handlers de Realtime
+  const membersRef = useRef<Profile[]>([])
+  const subsRef = useRef<Submission[]>([])
+  membersRef.current = members
+  subsRef.current = subs
+
+  const nameOf = useCallback(
+    (uid: string) => membersRef.current.find((m) => m.id === uid)?.display_name ?? 'Alguien',
+    [],
+  )
+
+  const toast = useCallback((text: string) => {
+    const tid = Date.now() + Math.random()
+    setToasts((t) => [...t.slice(-2), { id: tid, text }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== tid)), 4000)
+  }, [])
 
   const load = useCallback(async () => {
     const [{ data: g }, { data: mem }, { data: m }] = await Promise.all([
@@ -69,21 +87,41 @@ export function GroupPage() {
   useEffect(() => {
     const ch = supabase
       .channel(`group-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'submissions', filter: `group_id=eq.${id}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `group_id=eq.${id}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'submissions', filter: `group_id=eq.${id}` }, (p) => {
+        const row = p.new as Partial<Submission>
+        if (p.eventType === 'INSERT' && row.user_id !== me) toast(`📸 ${nameOf(row.user_id!)} subió su prueba`)
+        if (p.eventType === 'UPDATE' && row.status === 'approved' && (p.old as Partial<Submission>)?.status !== 'approved')
+          toast(`✅ ${row.user_id === me ? 'Tu prueba' : 'La prueba de ' + nameOf(row.user_id!)} fue aprobada`)
+        if (p.eventType === 'UPDATE' && row.status === 'rejected') toast(`❌ ${row.user_id === me ? 'Tu prueba' : 'La prueba de ' + nameOf(row.user_id!)} fue rechazada`)
+        load()
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `group_id=eq.${id}` }, (p) => {
+        const v = p.new as Partial<Vote>
+        if ((p.eventType === 'INSERT' || p.eventType === 'UPDATE') && v.voter_id !== me) {
+          const author = subsRef.current.find((s) => s.id === v.submission_id)?.user_id
+          const target = author === me ? 'tu prueba' : `la prueba de ${author ? nameOf(author) : 'alguien'}`
+          toast(`${v.approve ? '👍' : '👎'} ${nameOf(v.voter_id!)} votó ${target}`)
+        }
+        load()
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'groups', filter: `id=eq.${id}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'group_members', filter: `group_id=eq.${id}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'missions', filter: `group_id=eq.${id}` }, () => load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_members', filter: `group_id=eq.${id}` }, () => {
+        toast('👋 ¡Alguien nuevo se unió al grupo!')
+        load()
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'missions', filter: `group_id=eq.${id}` }, (p) => {
+        if ((p.new as Partial<Mission>)?.completed_at && !(p.old as Partial<Mission>)?.completed_at) toast('🎉 ¡Misión cumplida! La racha sube')
+        load()
+      })
       .subscribe()
     return () => {
       supabase.removeChannel(ch)
     }
-  }, [id, load])
+  }, [id, load, me, toast])
 
   if (!group) return <Layout back="/"><p className="text-center text-ink/50">Cargando…</p></Layout>
 
   const streak = liveStreak(group)
-  const nameOf = (uid: string) => members.find((m) => m.id === uid)?.display_name ?? 'Alguien'
   const mine = subs.find((s) => s.user_id === me)
   const approved = subs.filter((s) => s.status === 'approved').length
   const needed = Math.max(1, members.length)
@@ -106,6 +144,15 @@ export function GroupPage() {
 
   return (
     <Layout back="/">
+      {/* Avisos en vivo */}
+      <div className="pointer-events-none fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md flex-col gap-2 px-4">
+        {toasts.map((t) => (
+          <div key={t.id} className="animate-[toastIn_.25s_ease-out] rounded-2xl bg-ink px-4 py-3 font-semibold text-white shadow-lg">
+            {t.text}
+          </div>
+        ))}
+      </div>
+
       {/* Cabecera del grupo */}
       <section className="flex items-center gap-4">
         <span className="grid h-16 w-16 place-items-center rounded-2xl bg-brand/10 text-4xl">{group.emoji}</span>
