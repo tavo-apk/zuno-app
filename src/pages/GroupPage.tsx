@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../lib/auth'
+import { confettiOncePerMission } from '../lib/confetti'
 import { liveStreak, todaySV } from '../lib/streak'
 import { supabase } from '../lib/supabase'
 import type { Group, Mission, Profile, Submission, Vote } from '../lib/types'
@@ -58,6 +59,11 @@ export function GroupPage() {
       load()
     })
   }, [id, load])
+
+  // 🎉 Confeti cuando el grupo cumple la misión
+  useEffect(() => {
+    if (mission?.completed_at) confettiOncePerMission(mission.id)
+  }, [mission?.id, mission?.completed_at])
 
   // Realtime: envíos, votos, grupo (racha) y miembros
   useEffect(() => {
