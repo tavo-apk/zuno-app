@@ -19,6 +19,7 @@ export function GroupPage() {
   const [members, setMembers] = useState<Profile[]>([])
   const [mission, setMission] = useState<Mission | null>(null)
   const [missionError, setMissionError] = useState<string | null>(null)
+  const [generating, setGenerating] = useState(false)
   const [subs, setSubs] = useState<Submission[]>([])
   const [votes, setVotes] = useState<Vote[]>([])
   const [showInvite, setShowInvite] = useState(false)
@@ -50,7 +51,7 @@ export function GroupPage() {
     if (!g) {
       // El grupo fue eliminado o ya no eres miembro
       navigate('/', { replace: true })
-      return null
+      return undefined
     }
     setGroup(g)
     const ids = (mem ?? []).map((x) => x.user_id)
@@ -71,8 +72,10 @@ export function GroupPage() {
   // Cargar y, si no hay misión hoy, pedirla a la IA
   useEffect(() => {
     load().then(async (m) => {
-      if (m) return
+      if (m !== null) return // ya hay misión, o el grupo ya no existe
+      setGenerating(true)
       const { data, error } = await supabase.functions.invoke('generate-mission', { body: { group_id: id } })
+      setGenerating(false)
       if (error || data?.error) return setMissionError(data?.error ?? error?.message ?? 'Error')
       load()
     })
@@ -80,7 +83,7 @@ export function GroupPage() {
 
   // 🎉 Confeti cuando el grupo cumple la misión
   useEffect(() => {
-    if (mission?.completed_at) confettiOncePerMission(mission.id)
+    if (mission?.completed_at) confettiOncePerMission(`${mission.id}-${mission.completed_at}`)
   }, [mission?.id, mission?.completed_at])
 
   // Realtime: envíos, votos, grupo (racha) y miembros
@@ -124,7 +127,10 @@ export function GroupPage() {
   const streak = liveStreak(group)
   const mine = subs.find((s) => s.user_id === me)
   const approved = subs.filter((s) => s.status === 'approved').length
-  const needed = Math.max(1, members.length)
+  const needed = Math.max(2, members.length)
+  const alone = members.length < 2
+  // Cumplida solo si el servidor la marcó y de verdad TODOS tienen su prueba aprobada
+  const completed = !!mission?.completed_at && !alone && approved >= members.length
   const inviteLink = `${window.location.origin}/join/${group.invite_code}`
   const isCreator = group.created_by === me
 
@@ -195,7 +201,9 @@ export function GroupPage() {
       {/* Misión del día */}
       <section className="mt-4 rounded-3xl bg-brand p-5 text-white shadow-xl shadow-brand/30">
         <p className="text-xs font-bold uppercase tracking-widest text-sky">🎯 Misión de hoy</p>
-        {!mission && !missionError && <p className="mt-3 animate-pulse text-white/70">✨ La IA está creando su misión…</p>}
+        {!mission && !missionError && (
+          <p className="mt-3 animate-pulse text-white/70">{generating ? '✨ La IA está creando su misión…' : 'Cargando misión…'}</p>
+        )}
         {missionError && <p className="mt-3 text-red-300">{missionError}</p>}
         {mission && (
           <>
@@ -208,20 +216,28 @@ export function GroupPage() {
             </div>
             <div className="mt-4">
               <div className="flex justify-between text-xs font-bold text-white/60">
-                <span>{mission.completed_at ? '¡Misión cumplida! 🎉' : `${approved}/${needed} integrantes cumplieron (deben cumplir todos)`}</span>
+                <span>{completed ? '¡Misión cumplida! 🎉' : `${approved}/${needed} integrantes cumplieron (deben cumplir todos)`}</span>
                 <span>{mission.kind === 'photo' ? '📸 Foto' : '💬 Respuesta'}</span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15">
                 <div className="h-full bg-mint transition-all" style={{ width: `${Math.min(100, (approved / needed) * 100)}%` }} />
               </div>
             </div>
+            {alone && (
+              <div className="mt-4 rounded-2xl bg-white/15 p-3 text-sm">
+                👥 <b>Invita al menos a 1 amigo</b> para poder cumplir la misión: tus amigos son quienes validan tu prueba.
+                <button onClick={() => setShowInvite(true)} className="ml-2 rounded-lg bg-sun px-2 py-1 text-xs font-bold text-ink">
+                  Invitar
+                </button>
+              </div>
+            )}
             {!mine && <SubmitForm mission={mission} groupId={id} onDone={load} />}
           </>
         )}
       </section>
 
       {/* Quién falta */}
-      {mission && !mission.completed_at && members.length > 1 && (
+      {mission && !completed && members.length > 1 && (
         <MissingMembers members={members} subs={subs} me={me} groupName={group.name} missionTitle={mission.title} />
       )}
 
@@ -434,7 +450,7 @@ function SubmissionCard({
           </button>
         ) : isMine ? (
           <span className="text-sm text-ink/50">
-            {others === 0 ? 'Eres el único del grupo: aprobada automáticamente.' : `Tus amigos están votando (${votes.length}/${others})`}
+            {others === 0 ? 'Esperando a que alguien se una al grupo para votar ⏳' : `Tus amigos están votando (${votes.length}/${others})`}
           </span>
         ) : (
           <>
