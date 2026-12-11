@@ -81,13 +81,13 @@ export function GroupPage() {
     <Layout back="/">
       {/* Cabecera del grupo */}
       <section className="flex items-center gap-4">
-        <span className="grid h-16 w-16 place-items-center rounded-2xl bg-sun/50 text-4xl">{group.emoji}</span>
+        <span className="grid h-16 w-16 place-items-center rounded-2xl bg-brand/10 text-4xl">{group.emoji}</span>
         <div className="flex-1">
-          <h2 className="font-display text-3xl font-extrabold leading-none">{group.name}</h2>
+          <h2 className="font-display text-3xl font-bold leading-none">{group.name}</h2>
           <p className="text-sm text-ink/50">{members.length} miembro(s) · récord 🔥 {group.best_streak}</p>
         </div>
-        <div className={`rounded-2xl px-4 py-2 text-center ${streak ? 'bg-brand text-white' : 'bg-ink/5 text-ink/40'}`}>
-          <div className="text-2xl font-extrabold leading-none">🔥{streak}</div>
+        <div className={`rounded-2xl px-4 py-2 text-center ${streak ? 'bg-sun text-ink' : 'bg-ink/5 text-ink/40'}`}>
+          <div className="text-2xl font-bold leading-none">🔥{streak}</div>
           <div className="text-[10px] font-bold uppercase">racha</div>
         </div>
       </section>
@@ -96,11 +96,11 @@ export function GroupPage() {
       <section className="mt-4 rounded-2xl bg-white p-4 shadow-sm">
         <button onClick={() => setShowInvite(!showInvite)} className="flex w-full items-center justify-between">
           <span className="font-bold">Invitar amigos</span>
-          <span className="rounded-lg bg-ink px-3 py-1 font-mono text-lg tracking-widest text-white">{group.invite_code}</span>
+          <span className="rounded-lg bg-brand px-3 py-1 font-mono text-lg tracking-widest text-white">{group.invite_code}</span>
         </button>
         {showInvite && (
           <div className="mt-4 flex flex-col items-center gap-3">
-            <QRCodeSVG value={inviteLink} size={180} fgColor="#1d1b2e" />
+            <QRCodeSVG value={inviteLink} size={180} fgColor="#6957E8" />
             <button
               onClick={() => navigator.share ? navigator.share({ title: group.name, url: inviteLink }) : navigator.clipboard.writeText(inviteLink)}
               className="rounded-xl bg-sun px-4 py-2 text-sm font-bold"
@@ -119,8 +119,8 @@ export function GroupPage() {
       </section>
 
       {/* Misión del día */}
-      <section className="mt-4 rounded-3xl bg-ink p-5 text-white shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-widest text-sun">Misión de hoy</p>
+      <section className="mt-4 rounded-3xl bg-brand p-5 text-white shadow-xl shadow-brand/30">
+        <p className="text-xs font-bold uppercase tracking-widest text-sky">🎯 Misión de hoy</p>
         {!mission && !missionError && <p className="mt-3 animate-pulse text-white/70">✨ La IA está creando su misión…</p>}
         {missionError && <p className="mt-3 text-red-300">{missionError}</p>}
         {mission && (
@@ -128,7 +128,7 @@ export function GroupPage() {
             <div className="mt-2 flex items-start gap-3">
               <span className="text-4xl">{mission.emoji}</span>
               <div>
-                <h3 className="font-display text-2xl font-extrabold leading-tight">{mission.title}</h3>
+                <h3 className="font-display text-2xl font-bold leading-tight">{mission.title}</h3>
                 <p className="mt-1 text-white/80">{mission.description}</p>
               </div>
             </div>
@@ -138,7 +138,7 @@ export function GroupPage() {
                 <span>{mission.kind === 'photo' ? '📸 Foto' : '💬 Respuesta'}</span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15">
-                <div className="h-full bg-sun transition-all" style={{ width: `${Math.min(100, (approved / needed) * 100)}%` }} />
+                <div className="h-full bg-mint transition-all" style={{ width: `${Math.min(100, (approved / needed) * 100)}%` }} />
               </div>
             </div>
             {!mine && <SubmitForm mission={mission} groupId={id} onDone={load} />}
@@ -149,7 +149,7 @@ export function GroupPage() {
       {/* Pruebas y votos */}
       {mission && (
         <section className="mt-6">
-          <h3 className="font-display text-xl font-extrabold">Pruebas del grupo</h3>
+          <h3 className="font-display text-xl font-bold">Pruebas del grupo</h3>
           {subs.length === 0 && <p className="mt-2 text-ink/50">Nadie ha enviado su prueba todavía. ¡Sé el primero!</p>}
           <ul className="mt-3 space-y-4">
             {subs.map((s) => (
@@ -227,7 +227,7 @@ function SubmitForm({ mission, groupId, onDone }: { mission: Mission; groupId: s
         placeholder={mission.kind === 'photo' ? 'Comentario (opcional)' : 'Tu respuesta…'}
         className="w-full rounded-xl bg-white px-4 py-3 text-ink"
       />
-      <button disabled={busy || !ready} className="w-full rounded-xl bg-brand py-3 font-display text-xl font-extrabold disabled:opacity-40">
+      <button disabled={busy || !ready} className="w-full rounded-xl bg-coral py-3 font-display text-xl font-bold disabled:opacity-40">
         {busy ? 'Enviando…' : 'Enviar mi prueba'}
       </button>
       {error && <p className="text-sm text-red-300">{error}</p>}
@@ -257,8 +257,8 @@ function SubmissionCard({
   }
 
   const badge = {
-    approved: 'bg-green-500 text-white',
-    rejected: 'bg-red-500 text-white',
+    approved: 'bg-mint text-ink',
+    rejected: 'bg-coral text-white',
     pending: 'bg-sun text-ink',
   }[sub.status]
   const label = { approved: '✅ Válida', rejected: '❌ No válida', pending: '⏳ En votación' }[sub.status]
@@ -280,13 +280,13 @@ function SubmissionCard({
           <>
             <button
               onClick={() => vote(true)}
-              className={`flex-1 rounded-xl py-2 font-bold ${myVote?.approve === true ? 'bg-green-500 text-white' : 'bg-green-50 text-green-700'}`}
+              className={`flex-1 rounded-xl py-2 font-bold ${myVote?.approve === true ? 'bg-mint text-ink' : 'bg-mint/15 text-ink'}`}
             >
               👍 Válida ({yes.length})
             </button>
             <button
               onClick={() => vote(false)}
-              className={`flex-1 rounded-xl py-2 font-bold ${myVote?.approve === false ? 'bg-red-500 text-white' : 'bg-red-50 text-red-700'}`}
+              className={`flex-1 rounded-xl py-2 font-bold ${myVote?.approve === false ? 'bg-coral text-white' : 'bg-coral/15 text-ink'}`}
             >
               👎 No ({no.length})
             </button>

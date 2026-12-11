@@ -53,7 +53,7 @@ export function Home() {
       <div className="flex items-end justify-between">
         <div>
           <p className="text-ink/60">Hola,</p>
-          <h2 className="font-display text-3xl font-extrabold leading-none">{profile?.display_name ?? '👋'}</h2>
+          <h2 className="font-display text-3xl font-bold leading-none">{profile?.display_name ?? '👋'}</h2>
         </div>
         <button onClick={signOut} className="text-sm text-ink/50 underline">
           Salir
@@ -69,7 +69,7 @@ export function Home() {
         </button>
         <button
           onClick={() => setMode(mode === 'join' ? 'none' : 'join')}
-          className="rounded-2xl bg-ink p-4 text-left font-bold text-white shadow-md"
+          className="rounded-2xl bg-sky p-4 text-left font-bold text-ink shadow-md"
         >
           <div className="text-2xl">🔑</div>Unirme con código
         </button>
@@ -99,7 +99,7 @@ export function Home() {
                 type="button"
                 key={e}
                 onClick={() => setEmoji(e)}
-                className={`h-10 w-10 rounded-xl text-xl ${emoji === e ? 'bg-sun ring-2 ring-ink' : 'bg-ink/5'}`}
+                className={`h-10 w-10 rounded-xl text-xl ${emoji === e ? 'bg-sun ring-2 ring-brand' : 'bg-ink/5'}`}
               >
                 {e}
               </button>
@@ -121,14 +121,14 @@ export function Home() {
             placeholder="CÓDIGO"
             className="w-full rounded-xl border border-ink/10 px-4 py-3 text-center font-mono text-xl tracking-[0.3em]"
           />
-          <button disabled={busy} className="rounded-xl bg-ink px-5 font-bold text-white disabled:opacity-50">
+          <button disabled={busy} className="rounded-xl bg-brand px-5 font-bold text-white disabled:opacity-50">
             Entrar
           </button>
         </form>
       )}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
-      <h3 className="mt-8 font-display text-xl font-extrabold">Mis grupos</h3>
+      <h3 className="mt-8 font-display text-xl font-bold">Mis grupos</h3>
       {groups === null && <p className="text-ink/50">Cargando…</p>}
       {groups?.length === 0 && (
         <p className="mt-2 rounded-2xl border-2 border-dashed border-ink/15 p-6 text-center text-ink/50">
@@ -141,9 +141,9 @@ export function Home() {
           return (
             <li key={g.id}>
               <Link to={`/g/${g.id}`} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-sun/40 text-2xl">{g.emoji}</span>
+                <span className="grid h-12 w-12 place-items-center rounded-xl bg-brand/10 text-2xl">{g.emoji}</span>
                 <span className="flex-1 font-bold">{g.name}</span>
-                <span className={`rounded-full px-3 py-1 text-sm font-bold ${s ? 'bg-brand text-white' : 'bg-ink/5 text-ink/40'}`}>
+                <span className={`rounded-full px-3 py-1 text-sm font-bold ${s ? "bg-sun text-ink" : "bg-ink/5 text-ink/40"}`}>
                   🔥 {s}
                 </span>
               </Link>

@@ -29,9 +29,9 @@ export function Join() {
         <div className="mt-10 rounded-3xl bg-white p-8 text-center shadow-md">
           <div className="text-6xl">{preview.emoji}</div>
           <p className="mt-4 text-ink/60">Te invitaron a</p>
-          <h2 className="font-display text-3xl font-extrabold">{preview.name}</h2>
+          <h2 className="font-display text-3xl font-bold">{preview.name}</h2>
           <p className="text-sm text-ink/50">{preview.members} miembro(s)</p>
-          <button onClick={join} className="mt-6 w-full rounded-xl bg-brand py-3 text-lg font-bold text-white">
+          <button onClick={join} className="mt-6 w-full rounded-xl bg-coral py-3 text-lg font-bold text-white">
             Unirme al grupo
           </button>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}

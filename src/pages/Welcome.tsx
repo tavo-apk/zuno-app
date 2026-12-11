@@ -32,9 +32,9 @@ export function Welcome() {
     <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 py-10">
       <div className="text-center">
         <img src="/icon.svg" alt="" className="mx-auto h-20 w-20 drop-shadow-lg" />
-        <h1 className="mt-4 font-display text-5xl font-extrabold leading-none">Misión Diaria</h1>
+        <h1 className="mt-4 font-display text-6xl font-bold text-brand leading-none">Zuno</h1>
         <p className="mt-3 text-lg text-ink/70">
-          Una misión al día con tus amigos. Cúmplanla juntos y no rompan la racha 🔥
+          La misión diaria de tu grupo. Cúmplanla todos juntos y no rompan la racha 🔥
         </p>
       </div>
 
@@ -48,7 +48,7 @@ export function Welcome() {
         ))}
       </ol>
 
-      <form onSubmit={onSubmit} className="mt-8 rounded-3xl bg-ink p-5 text-white shadow-xl">
+      <form onSubmit={onSubmit} className="mt-8 rounded-3xl bg-brand p-5 text-white shadow-xl shadow-brand/30">
         <label className="text-sm font-semibold text-white/70" htmlFor="name">
           ¿Cómo te llamas?
         </label>
@@ -62,7 +62,7 @@ export function Welcome() {
         />
         <button
           disabled={busy || !name.trim()}
-          className="mt-4 w-full rounded-xl bg-brand py-3 font-display text-xl font-extrabold disabled:opacity-50"
+          className="mt-4 w-full rounded-xl bg-coral py-3 font-display text-xl font-bold disabled:opacity-50"
         >
           {busy ? 'Entrando…' : '¡Empezar!'}
         </button>

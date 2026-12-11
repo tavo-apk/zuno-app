@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     let mission = FALLBACK[Math.floor(Math.random() * FALLBACK.length)]
     const apiKey = Deno.env.get('OPENAI_API_KEY')
     if (apiKey) {
-      const prompt = `Eres el creador de retos de "Misión Diaria", una app donde grupos de amigos en El Salvador cumplen una misión al día.
+      const prompt = `Eres el creador de retos de "Zuno", una app donde grupos de amigos en El Salvador cumplen una misión al día.
 Grupo: "${group?.name}". Descripción del grupo: "${group?.vibe || 'sin descripción'}". Miembros: ${count ?? 1}. Racha actual: ${group?.streak ?? 0} días.
 Misiones recientes (no repitas): ${(past ?? []).map((p) => p.title).join(', ') || 'ninguna'}.
 Crea UNA misión corta, divertida y verificable por los demás miembros. Puede ser:

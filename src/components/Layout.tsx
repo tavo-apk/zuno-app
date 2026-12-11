@@ -14,7 +14,7 @@ export function Layout({ children, back }: { children: ReactNode; back?: string 
         )}
         <Link to="/" className="flex items-center gap-2">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
-          <span className="font-display text-xl font-extrabold">Misión Diaria</span>
+          <span className="font-display text-xl font-bold">Zuno</span>
         </Link>
         <span className="w-16" />
       </header>
