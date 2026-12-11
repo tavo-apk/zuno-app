@@ -74,7 +74,7 @@ export function GroupPage() {
   const nameOf = (uid: string) => members.find((m) => m.id === uid)?.display_name ?? 'Alguien'
   const mine = subs.find((s) => s.user_id === me)
   const approved = subs.filter((s) => s.status === 'approved').length
-  const needed = Math.max(1, Math.ceil(members.length / 2))
+  const needed = Math.max(1, members.length)
   const inviteLink = `${window.location.origin}/join/${group.invite_code}`
 
   return (
@@ -134,7 +134,7 @@ export function GroupPage() {
             </div>
             <div className="mt-4">
               <div className="flex justify-between text-xs font-bold text-white/60">
-                <span>{mission.completed_at ? '¡Misión cumplida! 🎉' : `${approved}/${needed} pruebas aprobadas para cumplirla`}</span>
+                <span>{mission.completed_at ? '¡Misión cumplida! 🎉' : `${approved}/${needed} integrantes cumplieron (deben cumplir todos)`}</span>
                 <span>{mission.kind === 'photo' ? '📸 Foto' : '💬 Respuesta'}</span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15">
